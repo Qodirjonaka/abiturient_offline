@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Monitor — Ustoz</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Unbounded:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05080f;--surface:#0d1117;--surface2:#161b22;--border:#21262d;--accent:#00d4ff;--text:#e6edf3;--muted:#7d8590;--ok:#3fb950;--err:#f85149;--yellow:#d29922;--purple:#a371f7;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Space Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 15% 15%,rgba(0,212,255,.04),transparent 50%),radial-gradient(ellipse at 85% 85%,rgba(63,185,80,.03),transparent 50%);pointer-events:none;z-index:0;}
+
+/* ── UTILS ── */
+.z1{position:relative;z-index:1;}
+input,select,button{font-family:inherit;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* ── LOGIN ── */
+.center-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:36px;width:100%;max-width:440px;}
+.card h1{font-family:'Unbounded',sans-serif;font-size:1.2rem;font-weight:900;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;}
+.card p{font-size:.68rem;color:var(--muted);margin-bottom:24px;line-height:1.7;}
+.label{display:block;font-size:.6rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;}
+.inp{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:.8rem;padding:12px 14px;outline:none;transition:border-color .2s;margin-bottom:14px;}
+.inp:focus{border-color:var(--accent);}
+.inp::placeholder{color:var(--muted);}
+.btn{width:100%;padding:15px;border-radius:11px;border:none;background:var(--accent);color:#000;font-family:'Unbounded',sans-serif;font-size:.8rem;font-weight:900;cursor:pointer;letter-spacing:.1em;text-transform:uppercase;transition:all .2s;}
+.btn:hover{background:#00bfef;transform:translateY(-2px);}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);background:transparent;}
+.btn-ok{background:var(--ok);color:#000;}
+.btn-ok:hover{background:#33a341;}
+.btn-danger{background:var(--err);color:#fff;}
+.btn-danger:hover{background:#d43f37;}
+.err-msg{font-size:.65rem;color:var(--err);margin-top:8px;display:none;}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:50;}
+.topbar-logo{font-family:'Unbounded',sans-serif;font-size:.8rem;font-weight:900;color:var(--accent);letter-spacing:.1em;}
+.live-pill{display:inline-flex;align-items:center;gap:5px;font-size:.58rem;color:var(--ok);background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.25);padding:3px 9px;border-radius:20px;margin-left:12px;}
+.live-pill::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ok);animation:lp 1.4s infinite;}
+@keyframes lp{0%,100%{opacity:1}50%{opacity:.4}}
+.topbar-right{display:flex;align-items:center;gap:14px;font-size:.62rem;color:var(--muted);}
+.topbar-right strong{color:var(--text);}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);}
+.tab{padding:14px 22px;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;font-family:'Unbounded',sans-serif;font-weight:700;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .2s;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* ── BODY ── */
+.body{padding:24px;max-width:1100px;margin:0 auto;}
+
+/* ── DASHBOARD ── */
+.new-btn{display:flex;align-items:center;gap:10px;padding:15px 22px;border-radius:13px;border:2px dashed rgba(0,212,255,.3);background:rgba(0,212,255,.04);color:var(--accent);font-family:'Unbounded',sans-serif;font-size:.78rem;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.08em;width:100%;justify-content:center;margin-bottom:24px;}
+.new-btn:hover{border-color:var(--accent);background:rgba(0,212,255,.08);}
+.sec-title{font-family:'Unbounded',sans-serif;font-size:.65rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px;}
+.sess-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:13px;margin-bottom:28px;}
+.sess-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;overflow:hidden;transition:border-color .2s;}
+.sess-card.active{border-color:rgba(0,212,255,.4);}
+.sess-card.finished{opacity:.7;}
+.sess-head{padding:13px 15px 9px;display:flex;align-items:center;justify-content:space-between;}
+.sess-code{font-family:'Unbounded',sans-serif;font-size:1rem;font-weight:900;color:var(--accent);letter-spacing:.15em;}
+.pill{font-size:.54rem;padding:2px 8px;border-radius:20px;font-weight:700;text-transform:uppercase;}
+.pill-a{background:rgba(0,212,255,.12);color:var(--accent);border:1px solid rgba(0,212,255,.25);}
+.pill-s{background:rgba(210,153,34,.12);color:var(--yellow);border:1px solid rgba(210,153,34,.25);}
+.pill-f{background:rgba(125,133,144,.12);color:var(--muted);border:1px solid rgba(125,133,144,.2);}
+.sess-info{padding:0 15px 9px;font-size:.6rem;color:var(--muted);line-height:1.7;}
+.sess-info span{color:var(--text);}
+.sess-nums{padding:0 15px 9px;display:flex;gap:12px;}
+.sn{display:flex;flex-direction:column;gap:1px;}
+.sn-v{font-family:'Unbounded',sans-serif;font-size:.9rem;font-weight:900;}
+.sn-l{font-size:.5rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.sn.c .sn-v{color:var(--ok);}
+.sn.w .sn-v{color:var(--err);}
+.sn.a .sn-v{color:var(--accent);}
+.sess-actions{padding:0 15px 13px;display:flex;gap:7px;flex-wrap:wrap;}
+.sa{padding:7px 12px;border-radius:8px;font-size:.62rem;font-weight:700;cursor:pointer;transition:all .2s;border:1px solid var(--border);background:transparent;color:var(--muted);letter-spacing:.05em;}
+.sa:hover{border-color:var(--accent);color:var(--accent);}
+.sa.primary{background:var(--accent);color:#000;border-color:var(--accent);}
+.sa.primary:hover{background:#00bfef;}
+.sa.danger{border-color:rgba(248,81,73,.3);color:var(--err);}
+.sa.danger:hover{background:rgba(248,81,73,.1);}
+.empty-msg{font-size:.65rem;color:var(--muted);padding:20px 0;}
+
+/* ── SESSION WINDOW ── */
+.swin-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:50px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:52px;z-index:40;}
+.swin-left{display:flex;align-items:center;gap:12px;}
+.back-btn{padding:7px 13px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.62rem;cursor:pointer;transition:all .2s;}
+.back-btn:hover{border-color:var(--accent);color:var(--accent);}
+.swin-code{font-family:'Unbounded',sans-serif;font-size:1rem;font-weight:900;color:var(--accent);letter-spacing:.18em;}
+.end-btn{padding:7px 13px;border-radius:8px;border:1px solid rgba(248,81,73,.3);background:transparent;color:var(--err);font-size:.62rem;cursor:pointer;transition:all .2s;}
+.end-btn:hover{background:rgba(248,81,73,.1);}
+
+/* ── KEY SETUP ── */
+.setup-wrap{padding:28px;max-width:520px;margin:0 auto;}
+.setup-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;}
+.setup-card h2{font-family:'Unbounded',sans-serif;font-size:.85rem;font-weight:900;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;}
+.setup-card p{font-size:.65rem;color:var(--muted);margin-bottom:20px;line-height:1.7;}
+.code-box{background:var(--surface2);border:2px solid var(--accent);border-radius:12px;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.code-big{font-family:'Unbounded',sans-serif;font-size:1.8rem;font-weight:900;color:var(--accent);letter-spacing:.2em;}
+.copy-btn{padding:8px 13px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.6rem;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+.input-row{display:flex;gap:10px;margin-bottom:16px;}
+.q-input{flex:0 0 90px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'Unbounded',sans-serif;font-size:1.2rem;font-weight:700;padding:11px 14px;outline:none;text-align:center;transition:border-color .2s;}
+.q-input:focus{border-color:var(--accent);}
+.start-k-btn{flex:1;padding:12px;border-radius:9px;border:none;background:var(--accent);color:#000;font-family:'Unbounded',sans-serif;font-size:.75rem;font-weight:900;cursor:pointer;letter-spacing:.08em;text-transform:uppercase;transition:all .2s;}
+.start-k-btn:hover{background:#00bfef;}
+.start-k-btn:disabled{opacity:.4;cursor:not-allowed;}
+.key-kbd{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:16px;margin-bottom:14px;display:none;}
+.key-kbd-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;}
+.cur-q-info{font-size:.62rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;}
+.cur-q-num{color:var(--accent);font-family:'Unbounded',sans-serif;font-size:.95rem;font-weight:900;}
+.cur-q-num.editing{color:var(--yellow);}
+.kbd-hint{font-size:.55rem;color:var(--muted);}
+.abcde-row{display:flex;gap:8px;}
+.k-btn{flex:1;padding:15px 0;border-radius:9px;border:2px solid var(--border);background:var(--surface);color:var(--text);font-family:'Unbounded',sans-serif;font-size:1rem;font-weight:900;cursor:pointer;transition:all .15s;}
+.k-btn:hover,.k-btn:active{border-color:var(--accent);background:rgba(0,212,255,.1);color:var(--accent);transform:scale(1.04);}
+.keys-grid-wrap{display:flex;flex-wrap:wrap;gap:5px;max-height:150px;overflow-y:auto;margin-bottom:13px;}
+.kc{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.kn{font-size:.52rem;color:var(--muted);}
+.kd{width:34px;height:30px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-family:'Unbounded',sans-serif;font-size:.78rem;font-weight:900;color:var(--muted);cursor:pointer;transition:all .15s;}
+.kd:hover{border-color:rgba(0,212,255,.4);}
+.kd.filled{border-color:var(--accent);background:rgba(0,212,255,.1);color:var(--accent);}
+.kd.editing{border-color:var(--yellow)!important;background:rgba(210,153,34,.15)!important;color:var(--yellow)!important;outline:2px solid var(--yellow);animation:ep .7s infinite;}
+@keyframes ep{0%,100%{box-shadow:0 0 0 0 rgba(210,153,34,.4)}50%{box-shadow:0 0 0 4px rgba(210,153,34,0)}}
+.saved-banner{display:none;font-size:.65rem;color:var(--ok);padding:9px 13px;background:rgba(63,185,80,.08);border:1px solid rgba(63,185,80,.2);border-radius:7px;margin-bottom:12px;}
+.stu-waiting{font-size:.62rem;color:var(--muted);text-align:center;margin:10px 0;}
+.stu-waiting span{color:var(--accent);font-weight:700;}
+.open-mon-btn{width:100%;padding:15px;border-radius:11px;border:none;background:var(--ok);color:#000;font-family:'Unbounded',sans-serif;font-size:.8rem;font-weight:900;cursor:pointer;letter-spacing:.1em;text-transform:uppercase;transition:all .2s;}
+.open-mon-btn:hover{background:#33a341;}
+
+/* ── MONITOR VIEW ── */
+.sum-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:11px 22px;display:flex;gap:22px;flex-wrap:wrap;align-items:center;}
+.ss{display:flex;align-items:center;gap:8px;}
+.sv{font-family:'Unbounded',sans-serif;font-size:1rem;font-weight:900;}
+.sl{font-size:.57rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+.ss.a .sv{color:var(--accent);}
+.ss.c .sv{color:var(--ok);}
+.ss.w .sv{color:var(--err);}
+.ss.y .sv{color:var(--yellow);}
+.sdiv{width:1px;height:28px;background:var(--border);}
+.ctrl{padding:13px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.srch{background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:.68rem;padding:7px 12px;outline:none;width:180px;transition:border-color .2s;}
+.srch:focus{border-color:var(--accent);}
+.srch::placeholder{color:var(--muted);}
+.fbtn{padding:6px 11px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.6rem;cursor:pointer;transition:all .2s;text-transform:uppercase;letter-spacing:.04em;}
+.fbtn:hover,.fbtn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.06);}
+.ssort{background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:.6rem;padding:7px 10px;outline:none;cursor:pointer;margin-left:auto;}
+.stu-grid{padding:0 22px 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;}
+.stu-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;overflow:hidden;cursor:pointer;transition:border-color .3s;}
+.stu-card:hover{border-color:rgba(0,212,255,.3);}
+.stu-card.an{border-color:rgba(0,212,255,.45);}
+.stu-card.fn{border-color:rgba(63,185,80,.3);}
+.stu-card.wt{opacity:.7;}
+.ch{padding:12px 13px 7px;display:flex;align-items:center;justify-content:space-between;}
+.cn{font-family:'Unbounded',sans-serif;font-size:.75rem;font-weight:700;}
+.cs{font-size:.52rem;padding:2px 7px;border-radius:20px;font-weight:700;text-transform:uppercase;}
+.cs-a{background:rgba(0,212,255,.12);color:var(--accent);border:1px solid rgba(0,212,255,.25);}
+.cs-f{background:rgba(63,185,80,.12);color:var(--ok);border:1px solid rgba(63,185,80,.25);}
+.cs-w{background:rgba(125,133,144,.12);color:var(--muted);border:1px solid rgba(125,133,144,.2);}
+.csc{padding:0 13px 7px;display:flex;gap:10px;align-items:center;}
+.ci{display:flex;flex-direction:column;gap:1px;}
+.cv{font-family:'Unbounded',sans-serif;font-size:.9rem;font-weight:900;line-height:1;}
+.cl{font-size:.48rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.ci.c .cv{color:var(--ok);}
+.ci.w .cv{color:var(--err);}
+.cdiv{width:1px;height:20px;background:var(--border);}
+.cpw{padding:0 13px 9px;}
+.cpt{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;}
+.cpf{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--ok),var(--accent));transition:width .5s;}
+.cpl{display:flex;justify-content:space-between;font-size:.52rem;color:var(--muted);margin-top:3px;}
+.cdots{padding:7px 13px 9px;display:flex;flex-wrap:wrap;gap:3px;}
+.qd{width:16px;height:16px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:.44rem;font-weight:700;font-family:'Unbounded',sans-serif;}
+.qd.pending{background:var(--surface2);color:var(--muted);}
+.qd.correct{background:rgba(63,185,80,.2);color:var(--ok);}
+.qd.wrong{background:rgba(248,81,73,.2);color:var(--err);}
+.qd.skipped{background:rgba(125,133,144,.15);color:var(--muted);}
+.qd.current{background:rgba(0,212,255,.2);color:var(--accent);outline:1px solid var(--accent);animation:cg 1.2s infinite;}
+@keyframes cg{0%,100%{opacity:1}50%{opacity:.6}}
+.chelps{padding:0 13px 8px;display:flex;gap:5px;flex-wrap:wrap;}
+.ht{font-size:.52rem;padding:2px 6px;border-radius:20px;background:rgba(210,153,34,.12);color:var(--yellow);border:1px solid rgba(210,153,34,.2);}
+.ctime{padding:2px 13px 8px;font-size:.54rem;color:var(--muted);}
+.ctime span{color:var(--text);}
+.no-stu{grid-column:1/-1;text-align:center;padding:50px 20px;}
+.no-stu .spin{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.no-stu p{font-size:.68rem;color:var(--muted);}
+.no-stu .bc{font-family:'Unbounded',sans-serif;font-size:1.6rem;font-weight:900;color:var(--accent);letter-spacing:.2em;margin:7px 0;}
+
+/* ── STUDENTS TAB ── */
+.students-body{padding:24px;max-width:800px;margin:0 auto;}
+.students-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+.students-header h2{font-family:'Unbounded',sans-serif;font-size:.85rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;}
+.add-stu-row{display:flex;gap:10px;margin-bottom:20px;}
+.add-stu-row input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:.78rem;padding:11px 14px;outline:none;transition:border-color .2s;}
+.add-stu-row input:focus{border-color:var(--accent);}
+.add-stu-row input::placeholder{color:var(--muted);}
+.add-stu-btn{padding:11px 18px;border-radius:9px;border:none;background:var(--accent);color:#000;font-family:'Unbounded',sans-serif;font-size:.72rem;font-weight:900;cursor:pointer;white-space:nowrap;transition:all .2s;}
+.add-stu-btn:hover{background:#00bfef;}
+.bulk-area{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:.75rem;padding:12px 14px;outline:none;resize:vertical;min-height:80px;margin-bottom:10px;transition:border-color .2s;}
+.bulk-area:focus{border-color:var(--accent);}
+.stu-table{width:100%;border-collapse:collapse;font-size:.68rem;}
+.stu-table th{color:var(--muted);font-size:.57rem;text-transform:uppercase;letter-spacing:.08em;padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;}
+.stu-table td{padding:9px 10px;border-bottom:1px solid rgba(33,38,45,.7);vertical-align:middle;}
+.stu-table tr:last-child td{border-bottom:none;}
+.pin-badge{font-family:'Unbounded',sans-serif;font-size:.8rem;font-weight:900;color:var(--accent);letter-spacing:.1em;}
+.del-btn{padding:3px 9px;border-radius:5px;border:1px solid rgba(248,81,73,.3);background:transparent;color:var(--err);font-size:.58rem;cursor:pointer;transition:all .2s;}
+.del-btn:hover{background:rgba(248,81,73,.1);}
+
+/* ── HISTORY TAB ── */
+.history-body{padding:24px;max-width:900px;margin:0 auto;}
+.stu-select-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.stu-select{background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:.75rem;padding:11px 14px;outline:none;cursor:pointer;flex:1;min-width:200px;}
+.hist-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;margin-bottom:14px;overflow:hidden;}
+.hist-head{padding:13px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:background .2s;}
+.hist-head:hover{background:var(--surface2);}
+.hist-title{font-family:'Unbounded',sans-serif;font-size:.75rem;font-weight:700;}
+.hist-meta{font-size:.6rem;color:var(--muted);}
+.hist-scores{display:flex;gap:12px;align-items:center;}
+.hs{display:flex;flex-direction:column;gap:1px;text-align:center;}
+.hs-v{font-family:'Unbounded',sans-serif;font-size:.85rem;font-weight:900;}
+.hs-l{font-size:.5rem;color:var(--muted);text-transform:uppercase;}
+.hs.c .hs-v{color:var(--ok);}
+.hs.w .hs-v{color:var(--err);}
+.hs.e .hs-v{color:var(--yellow);}
+.hist-body{display:none;border-top:1px solid var(--border);padding:14px 16px;}
+.hist-body.open{display:block;}
+.htbl{width:100%;border-collapse:collapse;font-size:.65rem;}
+.htbl th{color:var(--muted);font-size:.55rem;text-transform:uppercase;letter-spacing:.07em;padding:7px 8px;border-bottom:1px solid var(--border);text-align:left;}
+.htbl td{padding:7px 8px;border-bottom:1px solid rgba(33,38,45,.6);vertical-align:middle;}
+.htbl tr:last-child td{border-bottom:none;}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:.57rem;font-weight:700;}
+.bg{background:rgba(63,185,80,.15);color:var(--ok);}
+.br{background:rgba(248,81,73,.15);color:var(--err);}
+.bs{background:rgba(125,133,144,.15);color:var(--muted);}
+.bp{background:rgba(0,212,255,.1);color:var(--accent);}
+.by{background:rgba(210,153,34,.15);color:var(--yellow);}
+
+/* ── MODAL ── */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
+.mbg.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:17px;width:100%;max-width:660px;max-height:90vh;overflow-y:auto;animation:mIn .22s ease;}
+@keyframes mIn{from{opacity:0;transform:scale(.95) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.mhead{padding:17px 20px 13px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:10;}
+.mhead h2{font-family:'Unbounded',sans-serif;font-size:.83rem;font-weight:900;color:var(--accent);}
+.mcls{width:29px;height:29px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.mcls:hover{border-color:var(--err);color:var(--err);}
+.mbody{padding:17px 20px 24px;}
+.mscores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.msc{background:var(--surface2);border-radius:9px;padding:12px;text-align:center;}
+.msc .mv{font-family:'Unbounded',sans-serif;font-size:1.2rem;font-weight:900;}
+.msc .ml{font-size:.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.msc.c .mv{color:var(--ok);}
+.msc.w .mv{color:var(--err);}
+.msc.y .mv{color:var(--yellow);}
+
+/* ── CONFIRM ── */
+.cbg{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:300;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
+.cbg.open{display:flex;}
+.cbox{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;max-width:340px;width:100%;text-align:center;}
+.cbox h3{font-family:'Unbounded',sans-serif;font-size:.82rem;color:var(--err);margin-bottom:10px;}
+.cbox p{font-size:.65rem;color:var(--muted);line-height:1.7;margin-bottom:20px;}
+.cbtns{display:flex;gap:8px;}
+.cbtn{flex:1;padding:12px;border-radius:9px;font-family:'Unbounded',sans-serif;font-size:.68rem;font-weight:700;cursor:pointer;letter-spacing:.07em;text-transform:uppercase;transition:all .2s;}
+</style>
+</head>
+<body class="z1">
+
+<!-- LOGIN -->
+<div class="center-wrap" id="login">
+  <div class="card">
+    <h1>📡 Monitor</h1>
+    <p>Admin yoki ustoz sifatida kiring.</p>
+    <label class="label">Parol</label>
+    <input type="password" class="inp" id="pwd-input" placeholder="Parolni kiriting..." />
+    <button class="btn" id="btn-login">Kirish →</button>
+    <div class="err-msg" id="login-err">Noto&#39;g&#39;ri parol!</div>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-size:.6rem;color:var(--muted);line-height:1.8;">
+      Admin paroli: <code style="color:var(--yellow)">admin2024</code><br>
+      Ustoz paroli: <code style="color:var(--accent)">ustoz2024</code><br>
+      <span style="color:var(--muted);font-size:.55rem;">Firebase Rules: sessions, students_registry, history, teachers, admin_config — barchasi read/write: true</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;">
+      <span class="topbar-logo">📡 Monitor</span>
+      <div class="live-pill">JONLI</div>
+    </div>
+    <div class="topbar-right">
+      <span>Sessiyalar: <strong id="top-sess">0</strong></span>
+      <span id="top-time" style="font-size:.6rem;"></span>
+    </div>
+  </div>
+
+  <!-- MAIN TABS -->
+  <div id="main-view">
+    <div class="tabs" id="main-tabs">
+      <div class="tab active" data-tab="dashboard">🟢 Sessiyalar</div>
+      <div class="tab" data-tab="students">👥 O&#39;quvchilar</div>
+      <div class="tab" data-tab="history">📋 Tarix</div>
+      <div class="tab" data-tab="teachers" id="tab-teachers-btn">👨‍🏫 Ustozlar</div>
+    </div>
+
+    <!-- DASHBOARD TAB -->
+    <div id="tab-dashboard" class="tab-content body">
+      <button class="new-btn" id="btn-new">
+        <span style="font-size:1.2rem;">＋</span> Yangi Sessiya Ochish
+      </button>
+      <div class="sec-title">🟢 Faol Sessiyalar</div>
+      <div class="sess-grid" id="active-grid"></div>
+      <div class="sec-title">✓ Yakunlangan</div>
+      <div class="sess-grid" id="fin-grid"></div>
+    </div>
+
+    <!-- STUDENTS TAB -->
+    <div id="tab-students" class="tab-content" style="display:none;">
+      <div class="students-body">
+        <div class="students-header">
+          <h2>👥 O'quvchilar Ro'yxati</h2>
+        </div>
+        <div style="margin-bottom:20px;">
+          <label class="label">Bir nechta o'quvchi (har bir qatorda bir ism)</label>
+          <textarea class="bulk-area" id="bulk-names" placeholder="Ali Valiyev&#10;Fotima Karimova&#10;Jasur Toshmatov&#10;..."></textarea>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-ok" id="btn-bulk-add" style="width:auto;padding:11px 20px;">Qo'shish</button>
+
+          </div>
+        </div>
+        <div class="add-stu-row">
+          <input type="text" id="single-name-inp" placeholder="Bitta o'quvchi ismi..." />
+          <button class="add-stu-btn" id="btn-add-one">＋ Qo'shish</button>
+        </div>
+        <div id="stu-count-info" style="font-size:.62rem;color:var(--muted);margin-bottom:12px;"></div>
+        <table class="stu-table" id="stu-table">
+          <thead>
+            <tr><th>#</th><th>Ism</th><th>PIN kod</th><th>Jami testlar</th><th></th></tr>
+          </thead>
+          <tbody id="stu-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div id="tab-history" class="tab-content" style="display:none;">
+      <div class="history-body">
+        <div class="stu-select-row">
+          <select class="stu-select" id="hist-stu-select">
+            <option value="">— O'quvchini tanlang —</option>
+          </select>
+          <button class="btn" id="btn-load-hist" style="width:auto;padding:11px 18px;">Ko'rish</button>
+        </div>
+        <div id="hist-content">
+          <div style="font-size:.65rem;color:var(--muted);text-align:center;padding:40px;">O'quvchi tanlang</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <!-- TEACHERS TAB (admin only) -->
+    <div id="tab-teachers" class="tab-content" style="display:none;">
+      <div class="students-body">
+
+        <!-- Admin paroli o'zgartirish -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:22px;">
+          <div style="font-family:Unbounded,sans-serif;font-size:.8rem;font-weight:900;color:var(--purple);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;">👑 Admin Paroli</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input type="password" id="admin-newpass-inp" class="inp" placeholder="Yangi parol..." style="flex:1;min-width:180px;margin-bottom:0;" />
+            <input type="password" id="admin-newpass2-inp" class="inp" placeholder="Tasdiqlang..." style="flex:1;min-width:180px;margin-bottom:0;" />
+            <button class="add-stu-btn" id="btn-change-admin-pass" style="background:#a371f7;white-space:nowrap;">Parolni O&#39;zgartirish</button>
+          </div>
+          <div id="admin-pass-msg" style="font-size:.62rem;margin-top:8px;display:none;"></div>
+        </div>
+
+        <!-- Ustozlar ro'yxati -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;">
+          <div style="font-family:Unbounded,sans-serif;font-size:.8rem;font-weight:900;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px;">👨‍🏫 Ustozlar Ro&#39;yxati</div>
+          <div class="add-stu-row" style="margin-bottom:16px;">
+            <input type="text" id="teacher-name-inp" placeholder="Ustoz ismi..." />
+            <input type="password" id="teacher-pass-inp" placeholder="Parol (min 4 belgi)..." />
+            <button class="add-stu-btn" id="btn-add-teacher">＋ Qo&#39;shish</button>
+          </div>
+          <table class="stu-table">
+            <thead>
+              <tr><th>#</th><th>Ism</th><th>Parol</th><th>Amallar</th></tr>
+            </thead>
+            <tbody id="teacher-tbody"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CHANGE PASSWORD MODAL (for teachers) -->
+    <div id="chpwd-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:400;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:380px;">
+        <div style="font-family:Unbounded,sans-serif;font-size:.85rem;font-weight:900;color:var(--accent);margin-bottom:16px;">🔑 Parolni O&#39;zgartirish</div>
+        <div style="font-size:.65rem;color:var(--muted);margin-bottom:14px;" id="chpwd-name"></div>
+        <input type="password" class="inp" id="chpwd-new" placeholder="Yangi parol..." style="margin-bottom:10px;" />
+        <input type="password" class="inp" id="chpwd-new2" placeholder="Tasdiqlang..." style="margin-bottom:14px;" />
+        <div id="chpwd-msg" style="font-size:.62rem;margin-bottom:12px;display:none;"></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost" id="chpwd-cancel" style="flex:1;">Bekor qilish</button>
+          <button class="btn" id="chpwd-save" style="flex:1;">Saqlash</button>
+        </div>
+      </div>
+    </div>
+
+  <!-- SESSION WINDOW -->
+  <div id="session-win" style="display:none;">
+    <div class="swin-bar">
+      <div class="swin-left">
+        <button class="back-btn" id="back-btn">← Orqaga</button>
+        <span class="swin-code" id="sw-code">——</span>
+        <div class="live-pill">JONLI</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span id="sw-stu-count" style="font-size:.6rem;color:var(--muted);"></span>
+        <button class="end-btn" id="end-btn">⏹ Yakunlash</button>
+      </div>
+    </div>
+
+    <!-- SESSION TABS -->
+    <div class="tabs" id="sess-tabs">
+      <div class="tab active" data-stab="monitor">📊 Monitor</div>
+      <div class="tab" data-stab="keys">⚙ Kalitlar</div>
+    </div>
+
+    <!-- KEYS SETUP -->
+    <div id="stab-keys">
+      <div class="setup-wrap">
+        <div class="setup-card">
+          <h2>⚙ Kalitlar</h2>
+          <p>Kalitlarni kiriting. O'quvchilar sessiya kodi + PIN bilan ulanadi.</p>
+          <div class="code-box">
+            <div><div style="font-size:.58rem;color:var(--muted);margin-bottom:4px;">SESSIYA KODI</div>
+            <div class="code-big" id="setup-code">——</div></div>
+            <button class="copy-btn" id="setup-copy">📋 Nusxa</button>
+          </div>
+          <div class="input-row">
+            <input type="number" class="q-input" id="tq-input" min="1" max="200" placeholder="30" />
+            <button class="start-k-btn" id="btn-startk">Kalitlarni Kiritish →</button>
+          </div>
+          <div class="key-kbd" id="key-kbd">
+            <div class="key-kbd-head">
+              <div class="cur-q-info">Savol <span class="cur-q-num" id="ent-num">1</span><span id="ent-total" style="color:var(--muted);">/—</span></div>
+              <div class="kbd-hint">⌫ orqaga · katakni bosib tahrirlash</div>
+            </div>
+            <div class="abcde-row">
+              <button class="k-btn" data-letter="A">A</button>
+              <button class="k-btn" data-letter="B">B</button>
+              <button class="k-btn" data-letter="C">C</button>
+              <button class="k-btn" data-letter="D">D</button>
+              <button class="k-btn" data-letter="E">E</button>
+            </div>
+          </div>
+          <div class="keys-grid-wrap" id="keys-grid-wrap"></div>
+          <div class="saved-banner" id="saved-banner">✓ <span id="saved-txt"></span></div>
+          <div class="stu-waiting">Ulangan o'quvchilar: <span id="setup-stu-count">0</span> ta</div>
+          <button class="open-mon-btn" id="btn-openmon" style="opacity:.4;pointer-events:none;">Monitorni Ochish →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONITOR VIEW -->
+    <div id="stab-monitor" style="display:none;">
+      <div class="sum-bar">
+        <div class="ss a"><div class="sv" id="sm-total">0</div><div class="sl">O'quvchi</div></div>
+        <div class="sdiv"></div>
+        <div class="ss c"><div class="sv" id="sm-correct">—</div><div class="sl">O'rtacha to'g'ri</div></div>
+        <div class="ss w"><div class="sv" id="sm-wrong">—</div><div class="sl">O'rtacha xato</div></div>
+        <div class="sdiv"></div>
+        <div class="ss y"><div class="sv" id="sm-help">0</div><div class="sl">Yordam</div></div>
+        <div class="sdiv"></div>
+        <div class="ss" style="flex:1;">
+          <div style="width:100%;">
+            <div style="font-size:.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Sinf progress</div>
+            <div style="height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;">
+              <div id="cp-bar" style="height:100%;background:linear-gradient(90deg,var(--ok),var(--accent));border-radius:3px;transition:width .6s;width:0%;"></div>
+            </div>
+            <div id="cp-lbl" style="font-size:.52rem;color:var(--muted);margin-top:2px;">0%</div>
+          </div>
+        </div>
+      </div>
+      <div class="ctrl">
+        <input class="srch" id="srch" placeholder="🔍 Ism..." />
+        <button class="fbtn active" data-filter="all">Barchasi</button>
+        <button class="fbtn" data-filter="active">Faol</button>
+        <button class="fbtn" data-filter="finished">Tugadi</button>
+        <button class="fbtn" data-filter="waiting">Kutmoqda</button>
+        <select class="ssort" id="ssort">
+          <option value="recent">Oxirgi faol</option>
+          <option value="name">Ism</option>
+          <option value="score">Ball</option>
+          <option value="progress">Progress</option>
+        </select>
+        <span style="font-size:.58rem;color:var(--muted);" id="vc"></span>
+      </div>
+      <div class="stu-grid" id="stu-grid">
+        <div class="no-stu"><div class="spin"></div><div class="bc" id="wait-code-lbl"></div><p>O'quvchilar ulanishini kutmoqda...</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="mbg" id="mbg">
+  <div class="modal">
+    <div class="mhead"><h2 id="m-title">O'quvchi</h2><button class="mcls" id="mcls">✕</button></div>
+    <div class="mbody" id="mbody"></div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div class="cbg" id="cbg">
+  <div class="cbox">
+    <h3>⏹ Sessiyani yakunlash</h3>
+    <p>Sessiya yopiladi. Natijalar saqlanadi.</p>
+    <div class="cbtns">
+      <button class="cbtn btn-ghost" id="c-cancel">Bekor qilish</button>
+      <button class="cbtn btn-danger" id="c-end">Ha, yakunlash</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, update, off } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const FB = { apiKey:"AIzaSyBmRgbnbuaQur0zcD_HLTL-f2vpmEcC44Y", databaseURL:"https://testlarninazoratqilish-default-rtdb.firebaseio.com" };
+const ADMIN_PASS = "admin2024"; // ← Admin paroli
+
+let db, sessions={}, students_reg={}, curSess=null, students={};
+let filter='all', sort='recent', modalStu=null;
+let tKeys=[], tIdx=0, tTotal=0, _studsRef=null;
+let currentRole = ''; // 'admin' yoki 'teacher'
+let currentTeacherName = '';
+
+// ── INIT ──
+document.addEventListener('DOMContentLoaded', ()=>{
+  const $=id=>document.getElementById(id);
+  $('btn-login').onclick = doLogin;
+  $('pwd-input').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+});
+
+async function doLogin(){
+  const $=id=>document.getElementById(id);
+  const pwd = $('pwd-input').value.trim();
+  if(!pwd){ $('login-err').style.display='block'; return; }
+
+  const btn = $('btn-login');
+  btn.disabled=true; btn.textContent='Tekshirilmoqda...';
+
+  // Init Firebase first
+  if(!db){
+    const app=initializeApp(FB,'mon-'+Date.now());
+    db=getDatabase(app);
+  }
+
+  // Check admin password (from Firebase first, fallback to hardcoded)
+  let adminPass = ADMIN_PASS;
+  try{
+    const adminSnap = await get(ref(db,'admin_config/password'));
+    if(adminSnap.exists()) adminPass = adminSnap.val();
+  }catch(e){}
+  window._adminPass = adminPass;
+
+  if(pwd === adminPass){
+    currentRole='admin'; currentTeacherName='Admin';
+    enterApp();
+    btn.disabled=false; btn.textContent='Kirish →';
+    return;
+  }
+
+  // Check teacher passwords from Firebase
+  try{
+    const snap = await get(ref(db,'teachers'));
+    const teachers = snap.val() || {};
+    const found = Object.entries(teachers).find(([k,v])=>v.password===pwd);
+    if(found){
+      currentRole='teacher'; currentTeacherName=found[1].name||'Ustoz';
+      enterApp();
+    } else {
+      $('login-err').style.display='block';
+    }
+  } catch(e){
+    // If no teachers in DB yet, check legacy password
+    if(pwd==='ustoz2024'){
+      currentRole='teacher'; currentTeacherName='Ustoz';
+      enterApp();
+    } else {
+      $('login-err').style.display='block';
+    }
+  }
+  btn.disabled=false; btn.textContent='Kirish →';
+}
+
+function enterApp(){
+  const $=id=>document.getElementById(id);
+  $('login').style.display='none';
+  $('app').style.display='block';
+  // Show/hide admin-only elements
+  applyRoleUI();
+  bindAll();
+  loadStudents();
+  if(currentRole==='admin') loadTeachers();
+  listenSessions();
+  setInterval(()=>{ const el=$('top-time'); if(el) el.textContent=new Date().toLocaleTimeString('uz-UZ'); },1000);
+}
+
+function applyRoleUI(){
+  const isAdmin = currentRole==='admin';
+  // Show role badge in topbar (avoid duplicates)
+  const timEl = document.getElementById('top-time');
+  if(timEl && !document.getElementById('role-badge')){
+    const badge = document.createElement('span');
+    badge.id = 'role-badge';
+    badge.style.cssText='font-size:.58rem;padding:2px 8px;border-radius:20px;margin-left:8px;font-weight:700;';
+    if(isAdmin){
+      badge.style.background='rgba(163,113,247,.15)';
+      badge.style.color='#a371f7';
+      badge.style.border='1px solid rgba(163,113,247,.3)';
+      badge.textContent='👑 Admin';
+    } else {
+      badge.style.background='rgba(0,212,255,.1)';
+      badge.style.color='var(--accent)';
+      badge.style.border='1px solid rgba(0,212,255,.25)';
+      badge.textContent='👨‍🏫 '+currentTeacherName;
+    }
+    timEl.parentNode.insertBefore(badge, timEl);
+  }
+  // Tab visibility by role is handled in bindAll after tabs are rendered
+}
+
+function bindAll(){
+  const $=id=>document.getElementById(id);
+  // Main tabs
+  document.querySelectorAll('#main-tabs .tab').forEach(t=>{
+    t.onclick=()=>{
+      document.querySelectorAll('#main-tabs .tab').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      // Show active tab, hide others
+      ['dashboard','students','history','teachers'].forEach(n=>{
+        const el=$('tab-'+n);
+        if(el) el.style.display = n===t.dataset.tab ? 'block' : 'none';
+      });
+      if(t.dataset.tab==='students'){
+        get(ref(db,'students_registry')).then(snap=>{
+          students_reg = snap.val() || {};
+          renderStudentsTable();
+        }).catch(e=>{
+          const tbody=document.getElementById('stu-tbody');
+          if(tbody) tbody.innerHTML='<tr><td colspan="5" style="color:var(--err);padding:16px;text-align:center;">Xato: '+e.message+'</td></tr>';
+        });
+      }
+      if(t.dataset.tab==='history') loadHistorySelect();
+      if(t.dataset.tab==='teachers') renderTeachersTable();
+    };
+  });
+  // Hide tabs by role
+  if(currentRole!=='admin'){
+    const tBtn=$('tab-teachers-btn'); if(tBtn) tBtn.style.display='none';
+    const sBtn=document.querySelector('#main-tabs .tab[data-tab="students"]'); if(sBtn) sBtn.style.display='none';
+  }
+  // Session tabs
+  document.querySelectorAll('#sess-tabs .tab').forEach(t=>{
+    t.onclick=()=>{
+      document.querySelectorAll('#sess-tabs .tab').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      $('stab-keys').style.display = t.dataset.stab==='keys'?'block':'none';
+      $('stab-monitor').style.display = t.dataset.stab==='monitor'?'block':'none';
+    };
+  });
+  $('btn-new').onclick = createSession;
+  $('back-btn').onclick = showMain;
+  $('end-btn').onclick = ()=>$('cbg').classList.add('open');
+  $('c-cancel').onclick = ()=>$('cbg').classList.remove('open');
+  $('c-end').onclick = doEndSession;
+  $('mcls').onclick = closeModal;
+  $('mbg').onclick = e=>{ if(e.target===$('mbg')) closeModal(); };
+  $('setup-copy').onclick = ()=>copyTxt(curSess, $('setup-copy'));
+  $('btn-startk').onclick = startKeys;
+  $('btn-openmon').onclick = openMonView;
+  document.querySelectorAll('.k-btn').forEach(b=>b.addEventListener('click',()=>enterKey(b.dataset.letter)));
+  $('srch').addEventListener('input', renderCards);
+  $('ssort').addEventListener('change', e=>{ sort=e.target.value; renderCards(); });
+  document.querySelectorAll('#stab-monitor .fbtn').forEach(b=>b.addEventListener('click',()=>{
+    filter=b.dataset.filter;
+    document.querySelectorAll('#stab-monitor .fbtn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); renderCards();
+  }));
+  // Students tab
+  $('btn-bulk-add').onclick = bulkAddStudents;
+  $('btn-add-one').onclick = addOneStudent;
+  $('single-name-inp').addEventListener('keydown', e=>{ if(e.key==='Enter') addOneStudent(); });
+
+  // History tab
+  $('btn-load-hist').onclick = loadStudentHistory;
+  // Teachers tab (admin only)
+  const addTBtn = $('btn-add-teacher');
+  if(addTBtn) addTBtn.onclick = addTeacher;
+  const chAdminBtn = $('btn-change-admin-pass');
+  if(chAdminBtn) chAdminBtn.onclick = changeAdminPass;
+  const chpwdCancel = $('chpwd-cancel');
+  if(chpwdCancel) chpwdCancel.onclick = closeChPwd;
+  const chpwdSave = $('chpwd-save');
+  if(chpwdSave) chpwdSave.onclick = saveTeacherPass;
+  // Keyboard
+  document.addEventListener('keydown', e=>{
+    if(e.key==='Escape'){ closeModal(); $('cbg').classList.remove('open'); }
+    const kp=$('stab-keys');
+    if(kp&&kp.style.display!=='none'&&$('key-kbd')?.style.display!=='none'){
+      const k=e.key.toUpperCase();
+      if(['A','B','C','D','E'].includes(k)&&tTotal>0&&tIdx<tTotal) enterKey(k);
+      if(k==='BACKSPACE'&&tTotal>0&&tIdx>0){ e.preventDefault(); jumpEdit(tIdx-1); }
+    }
+  });
+}
+
+// ── STUDENTS REGISTRY ──
+function loadStudents(){
+  // Realtime listener — updates students_reg automatically
+  onValue(ref(db,'students_registry'), snap=>{
+    students_reg = snap.val() || {};
+    // Re-render if students tab is currently visible
+    const stuTab = document.getElementById('tab-students');
+    if(stuTab && stuTab.style.display !== 'none') renderStudentsTable();
+    loadHistorySelect();
+  }, err=>{
+    console.error('students_registry listener error:', err);
+    const tbody = document.getElementById('stu-tbody');
+    if(tbody) tbody.innerHTML = '<tr><td colspan="5" style="color:var(--err);padding:16px;text-align:center;">Firebase ruxsat xatosi!<br><small>'+err.message+'</small></td></tr>';
+  });
+}
+
+async function refreshStudentsTab(){
+  // Show loading state
+  const tbody = document.getElementById('stu-tbody');
+  if(tbody && !Object.keys(students_reg).length){
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px;">Yuklanmoqda...</td></tr>';
+  }
+  // Force fresh read from Firebase
+  try {
+    const snap = await get(ref(db,'students_registry'));
+    students_reg = snap.val() || {};
+  } catch(e) {
+    console.error('refreshStudentsTab:', e);
+  }
+  renderStudentsTable();
+}
+
+async function refreshHistoryTab(){
+  try {
+    const snap = await get(ref(db,'students_registry'));
+    students_reg = snap.val() || {};
+  } catch(e) {}
+  loadHistorySelect();
+}
+
+function genPin(usedList){
+  let pin, attempts=0;
+  do {
+    pin = String(Math.floor(1000+Math.random()*9000));
+    attempts++;
+  } while(usedList.includes(pin) && attempts<1000);
+  return pin;
+}
+
+async function addOneStudent(){
+  if(currentRole !== 'admin'){ alert("Sizda bu amalni bajarish uchun ruxsat yo'q!\nFaqat admin o'quvchilarni boshqara oladi."); return; }
+  const inp = document.getElementById('single-name-inp');
+  const name = inp.value.trim();
+  if(!name){ alert("Ism kiriting!"); return; }
+  if(!db){ alert("Firebase ulanmagan!"); return; }
+  const btn = document.getElementById('btn-add-one');
+  btn.disabled=true; btn.textContent='...';
+  try{
+    // Read fresh from Firebase to get latest PINs
+    const snap = await get(ref(db,'students_registry'));
+    const current = snap.val() || {};
+    const used = Object.values(current).map(s=>s.pin);
+    const pin = genPin(used);
+    const key = 'stu_' + Date.now() + '_' + Math.random().toString(36).substr(2,6);
+    await set(ref(db,'students_registry/' + key), { name, pin, createdAt:Date.now() });
+    inp.value='';
+    // onValue listener will auto-update the table
+  } catch(e){
+    console.error('addOneStudent error:', e);
+    if(e.message && e.message.includes('PERMISSION_DENIED')){
+      alert("Firebase ruxsat xatosi!\n\nFirebase Console > Realtime Database > Rules ga kiring va quyidagini qo'shing:\n\n\"students_registry\": { \".read\": true, \".write\": true }");
+    } else {
+      alert("Xato: " + e.message);
+    }
+  } finally {
+    btn.disabled=false; btn.textContent='＋ Qo\'shish';
+  }
+}
+
+async function bulkAddStudents(){
+  if(currentRole !== 'admin'){ alert("Sizda bu amalni bajarish uchun ruxsat yo'q!\nFaqat admin o'quvchilarni boshqara oladi."); return; }
+  const ta = document.getElementById('bulk-names');
+  const lines = ta.value.split('\n').map(l=>l.trim()).filter(Boolean);
+  if(!lines.length){ alert("Ismlarni kiriting!"); return; }
+  if(!db){ alert("Firebase ulanmagan!"); return; }
+  const btn = document.getElementById('btn-bulk-add');
+  btn.disabled=true; btn.textContent='Saqlanmoqda...';
+  try{
+    // Read fresh from Firebase
+    const snap = await get(ref(db,'students_registry'));
+    const current = snap.val() || {};
+    const existing = Object.values(current).map(s=>s.pin);
+    const existingNames = Object.values(current).map(s=>s.name);
+    let added = 0;
+    for(const name of lines){
+      if(!name) continue;
+      if(existingNames.includes(name)){ existingNames.push(name); continue; }
+      const pin = genPin(existing);
+      existing.push(pin);
+      existingNames.push(name);
+      const key = 'stu_' + Date.now() + '_' + Math.random().toString(36).substr(2,6);
+      await set(ref(db,'students_registry/' + key), { name, pin, createdAt:Date.now() });
+      added++;
+      // small delay to avoid duplicate keys
+      await new Promise(r=>setTimeout(r,10));
+    }
+    ta.value='';
+    // onValue listener will auto-update the table
+  } catch(e){
+    console.error('bulkAdd error:', e);
+    if(e.message && e.message.includes('PERMISSION_DENIED')){
+      alert("Firebase ruxsat xatosi!\n\nFirebase Console > Realtime Database > Rules ga kiring va to'g'rilang.");
+    } else {
+      alert("Xato: " + e.message);
+    }
+  } finally {
+    btn.disabled=false; btn.textContent='Qo\'shish';
+  }
+}
+
+async function deleteStudent(key){
+  if(currentRole !== 'admin'){ alert("Sizda bu amalni bajarish uchun ruxsat yo'q!\nFaqat admin o'quvchilarni o'chira oladi."); return; }
+  const stu = students_reg[key];
+  const name = stu ? stu.name : "bu o'quvchi";
+  const confirmed = confirm(name + "ni ro'yxatdan o'chirmoqchimisiz?\n\nBu amalni ortga qaytarib bo'lmaydi.");
+  if(!confirmed) return;
+  try {
+    await set(ref(db,'students_registry/'+key), null);
+  } catch(e) {
+    alert("O'chirishda xato: " + e.message);
+  }
+}
+
+async function clearAllStudents(){
+  await set(ref(db,'students_registry'), null);
+}
+
+// ── TEACHERS MANAGEMENT ──
+let teachers_data = {};
+let chPwdKey = null; // key of teacher whose password is being changed
+
+function loadTeachers(){
+  onValue(ref(db,'teachers'), snap=>{
+    teachers_data = snap.val() || {};
+    const teachTab = document.getElementById('tab-teachers');
+    if(teachTab && teachTab.style.display!=='none') renderTeachersTable();
+  });
+}
+
+function renderTeachersTable(){
+  const tbody = document.getElementById('teacher-tbody');
+  if(!tbody) return;
+  const list = Object.entries(teachers_data).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+  if(!list.length){
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:20px;">Hali ustoz qo&#39;shilmagan</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(([key,t],i)=>`
+    <tr>
+      <td style="color:var(--muted);">${i+1}</td>
+      <td style="font-weight:700;">${t.name||'—'}</td>
+      <td>
+        <code style="font-size:.72rem;color:var(--accent);">${t.password||'—'}</code>
+        <button style="margin-left:8px;padding:2px 8px;border-radius:5px;border:1px solid rgba(0,212,255,.3);background:transparent;color:var(--accent);font-size:.56rem;cursor:pointer;" data-chkey="${key}" data-chname="${t.name}">✏ Parol</button>
+      </td>
+      <td><button class="del-btn" data-tkey="${key}">🗑</button></td>
+    </tr>`).join('');
+  tbody.querySelectorAll('.del-btn').forEach(b=>b.onclick=()=>deleteTeacher(b.dataset.tkey));
+  tbody.querySelectorAll('[data-chkey]').forEach(b=>b.onclick=()=>openChPwd(b.dataset.chkey, b.dataset.chname));
+}
+
+async function addTeacher(){
+  if(currentRole!=='admin'){ alert("Faqat admin ustoz qo'sha oladi!"); return; }
+  const nameInp = document.getElementById('teacher-name-inp');
+  const passInp = document.getElementById('teacher-pass-inp');
+  const name = nameInp.value.trim();
+  const password = passInp.value.trim();
+  if(!name){ alert("Ustoz ismini kiriting!"); return; }
+  if(password.length < 4){ alert("Parol kamida 4 ta belgidan iborat bo'lishi kerak!"); return; }
+  if(password===(window._adminPass||ADMIN_PASS)){ alert("Bu parol admin uchun band!"); return; }
+  const existing = Object.values(teachers_data).map(t=>t.password);
+  if(existing.includes(password)){ alert("Bu parol boshqa ustoz uchun allaqachon ishlatilgan!"); return; }
+  const btn = document.getElementById('btn-add-teacher');
+  btn.disabled=true; btn.textContent='...';
+  try{
+    const key = 'teacher_'+Date.now()+'_'+Math.random().toString(36).substr(2,5);
+    await set(ref(db,'teachers/'+key),{ name, password, createdAt:Date.now() });
+    nameInp.value=''; passInp.value='';
+  } catch(e){
+    alert("Xato: "+e.message);
+  } finally {
+    btn.disabled=false; btn.textContent='＋ Qo&#39;shish';
+  }
+}
+
+async function deleteTeacher(key){
+  const t = teachers_data[key];
+  const name = t ? t.name : 'bu ustoz';
+  if(!confirm(name+" ni ro'yxatdan o'chirmoqchimisiz?")) return;
+  try{ await set(ref(db,'teachers/'+key), null); }
+  catch(e){ alert("Xato: "+e.message); }
+}
+
+// ── CHANGE TEACHER PASSWORD ──
+function openChPwd(key, name){
+  chPwdKey = key;
+  document.getElementById('chpwd-name').textContent = name + ' uchun yangi parol';
+  document.getElementById('chpwd-new').value='';
+  document.getElementById('chpwd-new2').value='';
+  const msg=document.getElementById('chpwd-msg'); msg.style.display='none';
+  const modal=document.getElementById('chpwd-modal');
+  modal.style.display='flex';
+}
+
+function closeChPwd(){
+  document.getElementById('chpwd-modal').style.display='none';
+  chPwdKey=null;
+}
+
+async function saveTeacherPass(){
+  const p1=document.getElementById('chpwd-new').value.trim();
+  const p2=document.getElementById('chpwd-new2').value.trim();
+  const msg=document.getElementById('chpwd-msg');
+  const showMsg=(txt,ok)=>{ msg.textContent=txt; msg.style.color=ok?'var(--ok)':'var(--err)'; msg.style.display='block'; };
+  if(p1.length<4){ showMsg("Parol kamida 4 ta belgi bo'lishi kerak!",false); return; }
+  if(p1!==p2){ showMsg("Parollar mos kelmayapti!",false); return; }
+  if(p1===(window._adminPass||ADMIN_PASS)){ showMsg("Bu parol admin uchun band!",false); return; }
+  // Check duplicates (excluding current teacher)
+  const dup=Object.entries(teachers_data).find(([k,t])=>k!==chPwdKey && t.password===p1);
+  if(dup){ showMsg("Bu parol boshqa ustoz uchun ishlatilgan!",false); return; }
+  try{
+    await update(ref(db,'teachers/'+chPwdKey),{ password:p1 });
+    showMsg("Parol muvaffaqiyatli o'zgartirildi!",true);
+    setTimeout(closeChPwd, 1200);
+  } catch(e){ showMsg("Xato: "+e.message,false); }
+}
+
+// ── CHANGE ADMIN PASSWORD ──
+async function changeAdminPass(){
+  const p1=document.getElementById('admin-newpass-inp').value.trim();
+  const p2=document.getElementById('admin-newpass2-inp').value.trim();
+  const msg=document.getElementById('admin-pass-msg');
+  const showMsg=(txt,ok)=>{ msg.textContent=txt; msg.style.color=ok?'var(--ok)':'var(--err)'; msg.style.display='block'; };
+  if(p1.length<4){ showMsg("Parol kamida 4 ta belgi bo'lishi kerak!",false); return; }
+  if(p1!==p2){ showMsg("Parollar mos kelmayapti!",false); return; }
+  // Check not duplicate with any teacher
+  const teacherPass=Object.values(teachers_data).map(t=>t.password);
+  if(teacherPass.includes(p1)){ showMsg("Bu parol ustoz uchun band!",false); return; }
+  try{
+    // Save admin password to Firebase so it persists
+    await set(ref(db,'admin_config/password'), p1);
+    // Update local constant effect
+    window._adminPass = p1;
+    document.getElementById('admin-newpass-inp').value='';
+    document.getElementById('admin-newpass2-inp').value='';
+    showMsg("Admin paroli muvaffaqiyatli o'zgartirildi! Keyingi kirishda yangi parol ishlatiladi.",true);
+  } catch(e){ showMsg("Xato: "+e.message,false); }
+}
+
+function renderStudentsTable(){
+  const tbody = document.getElementById('stu-tbody');
+  const info = document.getElementById('stu-count-info');
+  if(!tbody) return;
+  const raw = students_reg || {};
+  const list = Object.entries(raw).filter(([k,v])=>v && v.name).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  info.textContent = 'Jami: '+list.length+" ta o'quvchi";
+  if(!list.length){
+    tbody.innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px;">Ro&#39;yxat bo&#39;sh — yuqoridan o&#39;quvchi qo&#39;shing</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(([key,s],i)=>`
+    <tr>
+      <td style="color:var(--muted);">${i+1}</td>
+      <td style="font-weight:700;">${s.name}</td>
+      <td><span class="pin-badge">${s.pin}</span></td>
+      <td style="color:var(--muted);" id="hist-count-${key}">—</td>
+      <td><button class="del-btn" data-key="${key}">🗑</button></td>
+    </tr>`).join('');
+  tbody.querySelectorAll('.del-btn').forEach(b=>b.onclick=()=>deleteStudent(b.dataset.key));
+  // Load test counts
+  list.forEach(([key])=>{
+    get(ref(db,'history/'+key)).then(snap=>{
+      const el=document.getElementById('hist-count-'+key);
+      if(el) el.textContent = snap.exists() ? Object.keys(snap.val()).length+' ta test' : '0 ta test';
+    });
+  });
+}
+
+// ── HISTORY ──
+function loadHistorySelect(){
+  const sel = document.getElementById('hist-stu-select');
+  if(!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— O\'quvchini tanlang —</option>';
+  Object.entries(students_reg).sort((a,b)=>a[1].name.localeCompare(b[1].name)).forEach(([key,s])=>{
+    const opt=document.createElement('option');
+    opt.value=key; opt.textContent=s.name+' (PIN: '+s.pin+')';
+    sel.appendChild(opt);
+  });
+  if(cur) sel.value=cur;
+}
+
+async function loadStudentHistory(){
+  const key = document.getElementById('hist-stu-select').value;
+  const cont = document.getElementById('hist-content');
+  if(!key){ cont.innerHTML='<div style="font-size:.65rem;color:var(--muted);text-align:center;padding:40px;">O\'quvchi tanlang</div>'; return; }
+  const stu = students_reg[key];
+  const snap = await get(ref(db,'history/'+key));
+  if(!snap.exists()){ cont.innerHTML='<div style="font-size:.65rem;color:var(--muted);text-align:center;padding:40px;">Natijalar yo\'q</div>'; return; }
+  const records = Object.entries(snap.val()).sort((a,b)=>b[1].finishedAt-a[1].finishedAt);
+  cont.innerHTML = '<div style="font-family:Unbounded,sans-serif;font-size:.8rem;font-weight:900;color:var(--text);margin-bottom:16px;">'+stu.name+'</div>' +
+    records.map(([hkey,r])=>{
+      const date=new Date(r.finishedAt).toLocaleString('uz-UZ');
+      const pct=r.totalQ>0?Math.round(r.correctCount/r.totalQ*100):0;
+      const col=pct>=70?'var(--ok)':pct>=40?'var(--yellow)':'var(--err)';
+      const examHtml = r.examScore!=null
+        ? '<div class="hs e"><div class="hs-v">'+r.examScore+'/'+r.examTotal+'</div><div class="hs-l">Imtihon</div></div>'
+        : '';
+      const rows = r.questions ? r.questions.map(q=>{
+        let badge;
+        if(q.status==='correct') badge='<span class="badge bg">✓ '+q.answer+'</span>';
+        else if(q.status==='wrong') badge='<span class="badge br">✗ '+(q.answer||'—')+'</span>';
+        else if(q.status==='skipped') badge='<span class="badge bs">O\'tkazildi</span>';
+        else badge='<span class="badge bp">—</span>';
+        const help=[q.helpFriend?'👥':'',q.helpTeacher?'👨‍🏫':''].filter(Boolean).join(' ')||'—';
+        return '<tr><td style="font-family:Unbounded,sans-serif;font-weight:700;">'+q.q+'</td><td>'+badge+'</td><td>'+(q.attempts||'—')+'</td><td>'+(q.timeMs?(q.timeMs/1000).toFixed(1)+'s':'—')+'</td><td>'+help+'</td></tr>';
+      }).join('') : '';
+      return '<div class="hist-card"><div class="hist-head" onclick="this.nextElementSibling.classList.toggle(\'open\')">'+
+        '<div><div class="hist-title">'+r.sessionCode+'</div><div class="hist-meta">'+date+'</div></div>'+
+        '<div class="hist-scores">'+
+          '<div class="hs c"><div class="hs-v" style="color:'+col+'">'+r.correctCount+'</div><div class="hs-l">To\'g\'ri</div></div>'+
+          '<div class="hs w"><div class="hs-v">'+(r.totalQ-r.correctCount)+'</div><div class="hs-l">Xato</div></div>'+
+          examHtml+
+          '<div class="hs"><div class="hs-v" style="color:'+col+'">'+pct+'%</div><div class="hs-l">Ball</div></div>'+
+        '</div></div>'+
+        '<div class="hist-body">'+
+          '<table class="htbl"><thead><tr><th>#</th><th>Holat</th><th>Urinish</th><th>Vaqt</th><th>Yordam</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+        '</div></div>';
+    }).join('');
+}
+
+// ── SESSIONS ──
+function listenSessions(){
+  onValue(ref(db,'sessions'), snap=>{
+    sessions={};
+    const data=snap.val()||{};
+    Object.entries(data).forEach(([code,val])=>{
+      if(!val?.meta||val.meta.createdBy!=='ustoz') return;
+      const studs=val.students||{};
+      sessions[code]={ code, meta:val.meta,
+        studCount:Object.keys(studs).length,
+        active:Object.values(studs).filter(s=>s.progress?.status==='active').length,
+        done:Object.values(studs).filter(s=>s.progress?.status==='finished').length,
+      };
+    });
+    document.getElementById('top-sess').textContent=Object.keys(sessions).length;
+    renderDash();
+  });
+}
+
+async function createSession(){
+  if(!db) return;
+  const btn=document.getElementById('btn-new');
+  btn.disabled=true;
+  try{
+    const code=rndCode();
+    await set(ref(db,'sessions/'+code+'/meta'),{ createdAt:Date.now(), createdBy:'ustoz', status:'open', keysSet:false });
+    sessions[code]={ code, meta:{ createdAt:Date.now(), createdBy:'ustoz', status:'open', keysSet:false }, studCount:0, active:0, done:0 };
+    openSession(code);
+  }catch(e){ alert('Xato: '+e.message); }
+  finally{ btn.disabled=false; }
+}
+
+function rndCode(){ return Math.random().toString(36).substr(2,3).toUpperCase()+'-'+Math.random().toString(36).substr(2,3).toUpperCase(); }
+
+function renderDash(){
+  const sort_fn=arr=>[...arr].sort((a,b)=>(b.meta.createdAt||0)-(a.meta.createdAt||0));
+  const actv=sort_fn(Object.values(sessions).filter(s=>s.meta.status!=='finished'));
+  const fin=sort_fn(Object.values(sessions).filter(s=>s.meta.status==='finished'));
+  const ag=document.getElementById('active-grid'), fg=document.getElementById('fin-grid');
+  ag.innerHTML=actv.length?actv.map(sessHTML).join(''):'<div class="empty-msg">Faol sessiya yo\'q</div>';
+  fg.innerHTML=fin.length?fin.map(sessHTML).join(''):'<div class="empty-msg">Yakunlangan sessiya yo\'q</div>';
+  ag.querySelectorAll('[data-act="open"]').forEach(b=>b.onclick=()=>openSession(b.dataset.code));
+  ag.querySelectorAll('[data-act="copy"]').forEach(b=>b.onclick=e=>{e.stopPropagation();copyTxt(b.dataset.code,b);});
+  ag.querySelectorAll('[data-act="end"]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(confirm(b.dataset.code+' sessiyasini yakunlash?'))endSess(b.dataset.code);});
+  fg.querySelectorAll('[data-act="open"]').forEach(b=>b.onclick=()=>openSession(b.dataset.code));
+}
+
+function sessHTML(s){
+  const fin=s.meta.status==='finished', setup=!fin&&!s.meta.keysSet;
+  const pill=fin?'<span class="pill pill-f">✓ Yakunlandi</span>':setup?'<span class="pill pill-s">⚙ Sozlanmoqda</span>':'<span class="pill pill-a">● Faol</span>';
+  const t=s.meta.createdAt?new Date(s.meta.createdAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'}):'';
+  const nums=!setup?'<div class="sess-nums"><div class="sn a"><div class="sn-v">'+s.studCount+'</div><div class="sn-l">O\'quvchi</div></div><div class="sn c"><div class="sn-v">'+s.done+'</div><div class="sn-l">Tugadi</div></div></div>':'';
+  const acts=fin
+    ?'<div class="sess-actions"><button class="sa primary" data-act="open" data-code="'+s.code+'">📊 Natijalar</button></div>'
+    :'<div class="sess-actions"><button class="sa" data-act="copy" data-code="'+s.code+'">📋 '+s.code+'</button><button class="sa primary" data-act="open" data-code="'+s.code+'">Ochish →</button><button class="sa danger" data-act="end" data-code="'+s.code+'">⏹ Yakunlash</button></div>';
+  return '<div class="sess-card '+(fin?'finished':'active')+'"><div class="sess-head"><div class="sess-code">'+s.code+'</div>'+pill+'</div>'+nums+'<div class="sess-info">'+t+(s.meta.totalQ?' · <span>'+s.meta.totalQ+' savol</span>':'')+'</div>'+acts+'</div>';
+}
+
+async function openSession(code){
+  curSess=code; students={}; filter='all'; tKeys=[]; tIdx=0; tTotal=0;
+  const $=id=>document.getElementById(id);
+  const setText=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
+  const setStyle=(id,p,v)=>{const el=$(id);if(el)el.style[p]=v;};
+
+  $('main-view').style.display='none';
+  $('session-win').style.display='block';
+  setText('sw-code',code);
+  setText('setup-code',code);
+  setText('wait-code-lbl',code);
+
+  // Read keysSet from Firebase
+  let keysSet=false;
+  try{ const sn=await get(ref(db,'sessions/'+code+'/meta')); if(sn.exists()) keysSet=sn.val().keysSet===true; }catch(e){}
+
+  // Show correct tab
+  document.querySelectorAll('#sess-tabs .tab').forEach(t=>t.classList.remove('active'));
+  if(keysSet){
+    document.querySelector('#sess-tabs .tab[data-stab="monitor"]').classList.add('active');
+    setStyle('stab-keys','display','none');
+    setStyle('stab-monitor','display','block');
+  } else {
+    document.querySelector('#sess-tabs .tab[data-stab="keys"]').classList.add('active');
+    setStyle('stab-keys','display','block');
+    setStyle('stab-monitor','display','none');
+    const bom=$('btn-openmon'); if(bom){bom.style.opacity='.4';bom.style.pointerEvents='none';}
+    $('tq-input').disabled=false; $('tq-input').value='';
+    $('btn-startk').disabled=false;
+    $('key-kbd').style.display='none';
+    $('keys-grid-wrap').innerHTML='';
+    $('saved-banner').style.display='none';
+    setText('ent-num','1'); setText('ent-total','/—');
+  }
+
+  if(_studsRef){off(_studsRef);_studsRef=null;}
+  _studsRef=ref(db,'sessions/'+code+'/students');
+  onValue(_studsRef,snap=>{
+    const data=snap.val()||{};
+    const cnt=Object.keys(data).length;
+    setText('setup-stu-count',cnt);
+    setText('sw-stu-count',cnt+" ta o'quvchi");
+    students={};
+    Object.entries(data).forEach(([key,val])=>{
+      if(!val) return;
+      const meta=val.meta||{}, progress=val.progress||null;
+      const name=meta.studentName||(students_reg[meta.studentKey]?.name)||progress?.studentName||key;
+      students[key]={ key, name, meta, progress, updatedAt:progress?.updatedAt||meta.joinedAt||0 };
+    });
+    if($('stab-monitor')?.style.display!=='none') renderAll();
+  });
+}
+
+function showMain(){
+  if(_studsRef){off(_studsRef);_studsRef=null;}
+  document.getElementById('main-view').style.display='block';
+  document.getElementById('session-win').style.display='none';
+  curSess=null; students={}; tKeys=[]; tIdx=0; tTotal=0;
+}
+
+// ── KEY ENTRY ──
+function startKeys(){
+  tTotal=parseInt(document.getElementById('tq-input').value)||0;
+  if(tTotal<1||tTotal>200){alert('1 dan 200 gacha son kiriting!');return;}
+  tKeys=new Array(tTotal).fill(null); tIdx=0;
+  document.getElementById('btn-startk').disabled=true;
+  document.getElementById('tq-input').disabled=true;
+  document.getElementById('ent-total').textContent='/'+tTotal;
+  document.getElementById('key-kbd').style.display='block';
+  buildGrid(); updUI();
+}
+function buildGrid(){
+  const g=document.getElementById('keys-grid-wrap'); g.innerHTML='';
+  for(let i=0;i<tTotal;i++){
+    const c=document.createElement('div'); c.className='kc';
+    c.innerHTML='<span class="kn">'+(i+1)+'</span><div class="kd" id="kd-'+i+'">—</div>';
+    c.querySelector('.kd').addEventListener('click',()=>{if(tKeys[i]!==null)jumpEdit(i);});
+    g.appendChild(c);
+  }
+}
+function updUI(){
+  if(tIdx>=tTotal){if(tKeys.every(k=>k!==null)){document.getElementById('key-kbd').style.display='none';saveKeys();}return;}
+  const el=document.getElementById('ent-num'); el.textContent=tIdx+1; el.className='cur-q-num';
+  const kd=document.getElementById('kd-'+tIdx); if(kd)kd.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function jumpEdit(i){
+  clearEdit(); tIdx=i; document.getElementById('key-kbd').style.display='block';
+  const el=document.getElementById('ent-num'); el.textContent=i+1; el.className='cur-q-num editing';
+  const kd=document.getElementById('kd-'+i); if(kd){kd.classList.add('editing');kd.scrollIntoView({behavior:'smooth',block:'nearest'});}
+}
+function clearEdit(){
+  document.querySelectorAll('.kd.editing').forEach(el=>el.classList.remove('editing'));
+  const el=document.getElementById('ent-num'); if(el)el.className='cur-q-num';
+}
+function enterKey(letter){
+  if(!curSess||tIdx>=tTotal)return;
+  const wasEdit=document.getElementById('kd-'+tIdx)?.classList.contains('editing');
+  const wasFilled=tKeys[tIdx]!==null;
+  tKeys[tIdx]=letter;
+  const kd=document.getElementById('kd-'+tIdx); if(kd){kd.textContent=letter;kd.className='kd filled';}
+  clearEdit();
+  if(wasEdit&&wasFilled){const ne=tKeys.indexOf(null);tIdx=ne!==-1?ne:tTotal;}
+  else tIdx++;
+  updUI();
+}
+async function saveKeys(){
+  await set(ref(db,'sessions/'+curSess+'/keys'),{totalQ:tTotal,answers:tKeys});
+  await update(ref(db,'sessions/'+curSess+'/meta'),{keysSet:true,totalQ:tTotal});
+  document.getElementById('saved-banner').style.display='block';
+  document.getElementById('saved-txt').textContent=tTotal+' ta savol kaliti saqlandi ✓';
+  const bom=document.getElementById('btn-openmon'); if(bom){bom.style.opacity='1';bom.style.pointerEvents='auto';}
+}
+function openMonView(){
+  document.querySelector('#sess-tabs .tab[data-stab="monitor"]').classList.add('active');
+  document.querySelector('#sess-tabs .tab[data-stab="keys"]').classList.remove('active');
+  document.getElementById('stab-keys').style.display='none';
+  document.getElementById('stab-monitor').style.display='block';
+  renderAll();
+}
+
+// ── END SESSION ──
+async function doEndSession(){
+  document.getElementById('cbg').classList.remove('open');
+  if(!curSess)return;
+  await update(ref(db,'sessions/'+curSess+'/meta'),{status:'finished'});
+  showMain();
+}
+async function endSess(code){ await update(ref(db,'sessions/'+code+'/meta'),{status:'finished'}); }
+
+// ── MONITOR RENDER ──
+function renderAll(){ updSummary(); renderCards(); if(modalStu)updModal(modalStu); }
+
+function updSummary(){
+  const list=Object.values(students);
+  document.getElementById('sm-total').textContent=list.length;
+  const wp=list.filter(s=>s.progress&&s.progress.totalQ>0);
+  if(!wp.length)return;
+  const avgC=Math.round(wp.reduce((s,x)=>s+(x.progress.correctCount||0),0)/wp.length);
+  const avgT=Math.round(wp.reduce((s,x)=>s+(x.progress.totalQ||0),0)/wp.length);
+  const avgW=Math.round(wp.reduce((s,x)=>{const qs=(x.progress.questions||[]).filter(q=>q.status!=='pending').length;return s+(qs-(x.progress.correctCount||0));},0)/wp.length);
+  document.getElementById('sm-correct').textContent=avgC+(avgT?'/'+avgT:'');
+  document.getElementById('sm-wrong').textContent=avgW;
+  document.getElementById('sm-help').textContent=list.filter(s=>(s.progress?.questions||[]).some(q=>q.helpFriend||q.helpTeacher)).length;
+  const tA=wp.reduce((s,x)=>s+(x.progress.questions||[]).filter(q=>q.status!=='pending').length,0);
+  const tP=wp.reduce((s,x)=>s+(x.progress.totalQ||0),0);
+  const pct=tP>0?Math.round(tA/tP*100):0;
+  document.getElementById('cp-bar').style.width=pct+'%';
+  document.getElementById('cp-lbl').textContent=pct+'%';
+}
+
+function getList(){
+  let list=Object.values(students);
+  const srch=(document.getElementById('srch')?.value||'').toLowerCase();
+  if(filter!=='all')list=list.filter(s=>(s.progress?.status||'waiting')===filter);
+  if(srch)list=list.filter(s=>s.name.toLowerCase().includes(srch));
+  list.sort((a,b)=>{
+    if(sort==='name')return a.name.localeCompare(b.name);
+    if(sort==='score'){const sa=a.progress?(a.progress.correctCount||0)/(a.progress.totalQ||1):-1,sb=b.progress?(b.progress.correctCount||0)/(b.progress.totalQ||1):-1;return sb-sa;}
+    if(sort==='progress'){const pa=a.progress?(a.progress.currentQ||0)/(a.progress.totalQ||1):-1,pb=b.progress?(b.progress.currentQ||0)/(b.progress.totalQ||1):-1;return pb-pa;}
+    return(b.updatedAt||0)-(a.updatedAt||0);
+  });
+  return list;
+}
+
+function renderCards(){
+  const list=getList(),grid=document.getElementById('stu-grid');
+  document.getElementById('vc').textContent=list.length+" ta";
+  if(!list.length){grid.innerHTML='<div class="no-stu"><div class="spin"></div><div class="bc">'+curSess+'</div><p>O\'quvchilar ulanishini kutmoqda...</p></div>';return;}
+  const ph=grid.querySelector('.no-stu');if(ph)ph.remove();
+  const keep=new Set(list.map(s=>s.key));
+  grid.querySelectorAll('.stu-card').forEach(c=>{if(!keep.has(c.id.replace('sc-','')))c.remove();});
+  list.forEach(s=>{
+    let c=document.getElementById('sc-'+s.key);
+    if(!c){c=document.createElement('div');c.id='sc-'+s.key;c.className='stu-card';grid.appendChild(c);}
+    renderCard(c,s);
+  });
+}
+
+function renderCard(card,s){
+  const p=s.progress,st=p?.status||'waiting',tQ=p?.totalQ||0,cC=p?.correctCount||0,cQ=p?.currentQ||0,
+    qs=p?.questions||[],ans=qs.filter(q=>q.status!=='pending').length,wC=ans-cC,
+    pct=tQ>0?Math.round(cC/tQ*100):0,prg=tQ>0?Math.round(ans/tQ*100):0,
+    hfQ=qs.filter(q=>q.helpFriend).map(q=>q.q),htQ=qs.filter(q=>q.helpTeacher).map(q=>q.q);
+  card.className='stu-card '+(st==='active'?'an':st==='finished'?'fn':'wt');
+  card.onclick=()=>openModal(s.key);
+  const stEl=st==='active'?'<span class="cs cs-a">● Faol</span>':st==='finished'?'<span class="cs cs-f">✓ Tugadi</span>':'<span class="cs cs-w">○ Kutmoqda</span>';
+  const maxD=Math.min(tQ,50);let dots='';
+  for(let i=0;i<maxD;i++){const q=qs[i],iC=(i+1)===cQ&&st==='active',cls=iC?'current':(q?q.status:'pending');dots+='<div class="qd '+cls+'">'+(q?.answer||(iC?'?':'·'))+'</div>';}
+  if(tQ>50)dots+='<span style="font-size:.44rem;color:var(--muted);align-self:center">+'+( tQ-50)+'</span>';
+  let helps='';
+  if(hfQ.length)helps+='<span class="ht">👥 '+hfQ.slice(0,5).join(',')+(hfQ.length>5?'…':'')+'</span>';
+  if(htQ.length)helps+='<span class="ht">👨‍🏫 '+htQ.slice(0,5).join(',')+(htQ.length>5?'…':'')+'</span>';
+  const sc=pct>=70?'var(--ok)':pct>=40?'var(--yellow)':'var(--err)';
+  const ta=s.updatedAt?tAgo(s.updatedAt):'';
+  card.innerHTML='<div class="ch"><div class="cn">'+s.name+'</div>'+stEl+'</div>'+
+    (tQ?'<div class="csc"><div class="ci c"><div class="cv">'+cC+'</div><div class="cl">To\'g\'ri</div></div><div class="cdiv"></div><div class="ci w"><div class="cv">'+wC+'</div><div class="cl">Xato</div></div><div class="cdiv"></div><div class="ci"><div class="cv" style="color:'+sc+'">'+pct+'%</div><div class="cl">Ball</div></div></div>'+
+    '<div class="cpw"><div class="cpt"><div class="cpf" style="width:'+prg+'%"></div></div><div class="cpl"><span>'+(st==='active'?cQ+'-savolda':st==='finished'?'Tugatdi':'Boshlamadi')+'</span><span>'+ans+'/'+tQ+' ('+prg+'%)</span></div></div>':'')+
+    '<div class="cdots">'+(dots||'<span style="font-size:.58rem;color:var(--muted)">Boshlanmadi</span>')+'</div>'+
+    (helps?'<div class="chelps">'+helps+'</div>':'')+
+    (ta?'<div class="ctime">Faollik: <span>'+ta+'</span></div>':'');
+}
+
+function tAgo(ts){const d=Date.now()-ts;if(d<5000)return'Hozir';if(d<60000)return Math.round(d/1000)+'s oldin';if(d<3600000)return Math.round(d/60000)+' daq oldin';return new Date(ts).toLocaleTimeString('uz-UZ');}
+
+function openModal(key){modalStu=key;document.getElementById('mbg').classList.add('open');updModal(key);}
+function closeModal(){document.getElementById('mbg').classList.remove('open');modalStu=null;}
+
+function updModal(key){
+  const s=students[key];if(!s||!s.progress)return;
+  const p=s.progress,qs=p.questions||[],tQ=p.totalQ||0,cC=p.correctCount||0,
+    ans=qs.filter(q=>q.status!=='pending').length,wC=ans-cC,skC=qs.filter(q=>q.status==='skipped').length,
+    pct=tQ>0?Math.round(cC/tQ*100):0,mxT=Math.max(...qs.map(q=>q.timeMs||0),1);
+  document.getElementById('m-title').textContent='👤 '+s.name;
+  const examInfo=p.examScore!=null?'<div style="background:var(--surface2);border-radius:9px;padding:12px 14px;margin-bottom:14px;font-size:.65rem;color:var(--muted);">📝 Imtihon: <strong style="color:var(--yellow)">'+p.examScore+'/'+p.examTotal+'</strong></div>':'';
+  const rows=qs.map(q=>{
+    let badge;
+    if(q.status==='correct')badge='<span class="badge bg">✓ '+q.answer+'</span>';
+    else if(q.status==='wrong')badge='<span class="badge br">✗ '+(q.answer||'—')+'</span>';
+    else if(q.status==='skipped')badge='<span class="badge bs">O\'tkazildi</span>';
+    else badge='<span class="badge bp">Kutilmoqda</span>';
+    const bp=Math.max((q.timeMs/mxT)*100,2),bc=q.status==='correct'?'var(--ok)':q.status==='wrong'?'var(--err)':'var(--muted)';
+    const h=[q.helpFriend?'👥':'',q.helpTeacher?'👨‍🏫':''].filter(Boolean).join(' ')||'—';
+    const iC=q.q===p.currentQ&&p.status==='active';
+    return '<tr style="'+(iC?'background:rgba(0,212,255,.05)':'')+'"><td style="font-family:Unbounded,sans-serif;font-weight:700;color:'+(iC?'var(--accent)':'var(--text)')+'">'+q.q+'</td><td>'+badge+'</td><td>'+(q.status!=='pending'?q.attempts:'—')+'</td><td>'+(q.status!=='pending'?((q.timeMs/1000).toFixed(1))+'s<div style="height:3px;width:48px;background:var(--surface2);border-radius:2px;overflow:hidden;display:inline-block;margin-left:5px;vertical-align:middle;"><div style="height:100%;width:'+bp+'%;background:'+bc+';border-radius:2px;"></div></div>':'—')+'</td><td>'+h+'</td></tr>';
+  }).join('');
+  document.getElementById('mbody').innerHTML='<div class="mscores"><div class="msc c"><div class="mv">'+cC+' <span style="font-size:.7rem;font-weight:400">('+pct+'%)</span></div><div class="ml">To\'g\'ri</div></div><div class="msc w"><div class="mv">'+wC+'</div><div class="ml">Xato</div></div><div class="msc y"><div class="mv">'+skC+'</div><div class="ml">O\'tkazildi</div></div></div>'+examInfo+'<table class="htbl"><thead><tr><th>#</th><th>Holat</th><th>Urinish</th><th>Vaqt</th><th>Yordam</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+function copyTxt(text,btn){navigator.clipboard.writeText(text).then(()=>{const o=btn.textContent;btn.textContent='✓';setTimeout(()=>btn.textContent=o,1500);});}
+</script>
+</body>
+</html>
